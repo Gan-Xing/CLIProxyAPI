@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 
 	"github.com/gin-gonic/gin"
@@ -52,7 +53,27 @@ func (h *OpenAIAPIHandler) HandlerType() string {
 func (h *OpenAIAPIHandler) Models() []map[string]any {
 	// Get dynamic models from the global registry
 	modelRegistry := registry.GetGlobalRegistry()
-	return modelRegistry.GetAvailableModels("openai")
+	models := modelRegistry.GetAvailableModels("openai")
+	for _, modelID := range []string{"whisper-1", "gpt-4o-mini-transcribe", "gpt-4o-transcribe"} {
+		if containsModelID(models, modelID) {
+			continue
+		}
+		models = append(models, map[string]any{
+			"id":       modelID,
+			"object":   "model",
+			"owned_by": "cliproxy-local",
+		})
+	}
+	return models
+}
+
+func containsModelID(models []map[string]any, modelID string) bool {
+	for _, model := range models {
+		if id, _ := model["id"].(string); strings.TrimSpace(id) == modelID {
+			return true
+		}
+	}
+	return false
 }
 
 // OpenAIModels handles the /v1/models endpoint.
